@@ -56,7 +56,16 @@ export function istTastaturSchrumpfung(
  * Rechnet bei jeder Größenänderung neu, damit Hoch- und Querformat am Tablet
  * gleichermaßen aufgehen.
  */
-export function useProSeite(ref: React.RefObject<HTMLDivElement | null>) {
+export function useProSeite(
+  ref: React.RefObject<HTMLDivElement | null>,
+  /** Eigene Kachelmaße (z. B. GridMonster); ohne Angabe die Gegenstände-Kachel. */
+  masse: { breite: number; hoehe: number; abstand: number } = {
+    breite: KACHEL_BREITE,
+    hoehe: KACHEL_HOEHE,
+    abstand: ABSTAND,
+  },
+) {
+  const { breite: kb, hoehe: kh, abstand: ab } = masse;
   const [proSeite, setProSeite] = useState(12);
   const gemessen = useRef<{ breite: number; hoehe: number } | null>(null);
 
@@ -67,15 +76,15 @@ export function useProSeite(ref: React.RefObject<HTMLDivElement | null>) {
       const { width, height } = el.getBoundingClientRect();
       if (istTastaturSchrumpfung(gemessen.current, width, height)) return;
       gemessen.current = { breite: width, hoehe: height };
-      const spalten = Math.max(1, Math.floor((width + ABSTAND) / (KACHEL_BREITE + ABSTAND)));
-      const zeilen = Math.max(1, Math.floor((height + ABSTAND) / (KACHEL_HOEHE + ABSTAND)));
+      const spalten = Math.max(1, Math.floor((width + ab) / (kb + ab)));
+      const zeilen = Math.max(1, Math.floor((height + ab) / (kh + ab)));
       setProSeite(spalten * zeilen);
     };
     messen();
     const beobachter = new ResizeObserver(messen);
     beobachter.observe(el);
     return () => beobachter.disconnect();
-  }, [ref]);
+  }, [ref, kb, kh, ab]);
 
   return proSeite;
 }

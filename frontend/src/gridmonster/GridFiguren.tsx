@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useProSeite } from "../items/kachelraster";
 import { Bestaetigung } from "../shell/Bestaetigung";
 import { Fenster } from "../shell/Fenster";
 import { giltFuer, gridApi, wertVon, type GmFigur, type GmKatalog } from "./api";
@@ -11,7 +12,14 @@ import "./gridmonster.css";
  * gezeigt und angelegt werden. Mensch und Monster sind je eine eigene
  * Figur mit eigenem Blatt (Mark, 26.11.2026). Partnerschaft, Spieler mit
  * zwei Figuren und Inventar kommen im nächsten Schritt.
+ *
+ * Nie scrollen (Mark, 10.12.2026: „auch im GridMonster-Tool nur in Popups
+ * scrollen“): die Übersicht misst ihre Fläche aus und blättert den Rest,
+ * das Blatt selbst liegt im Fenster und darf dort scrollen.
  */
+/** Muss zu .gm-kacheln (minmax, grid-auto-rows, gap) in gridmonster.css passen. */
+const GM_KACHEL = { breite: 190, hoehe: 66, abstand: 12 };
+
 export function GridFiguren({ campaignId, art }: { campaignId: string; art: "mensch" | "monster" }) {
   const istMonster = art === "monster";
   const [katalog, setKatalog] = useState<GmKatalog | null>(null);
@@ -20,6 +28,9 @@ export function GridFiguren({ campaignId, art }: { campaignId: string; art: "men
   const [filter, setFilter] = useState<"alle" | "PC" | "NPC">("alle");
   const [offenId, setOffenId] = useState<string | null>(null);
   const [neuOffen, setNeuOffen] = useState(false);
+  const rasterRef = useRef<HTMLDivElement>(null);
+  const proSeite = useProSeite(rasterRef, GM_KACHEL);
+  const [seite, setSeite] = useState(0);
 
   useEffect(() => {
     Promise.all([gridApi.katalog(campaignId), gridApi.figuren(campaignId)])
@@ -37,6 +48,12 @@ export function GridFiguren({ campaignId, art }: { campaignId: string; art: "men
       ),
     [figuren, istMonster, filter],
   );
+
+  // Neuer Filter: zurück auf Seite 1, sonst wirkt die Liste leer.
+  useEffect(() => setSeite(0), [filter]);
+  const seiten = Math.max(1, Math.ceil(sichtbar.length / proSeite));
+  const aktuelleSeite = Math.min(seite, seiten - 1);
+  const aufSeite = sichtbar.slice(aktuelleSeite * proSeite, (aktuelleSeite + 1) * proSeite);
 
   function ersetzen(neu: GmFigur) {
     setFiguren((alt) => (alt ?? []).map((f) => (f.id === neu.id ? neu : f)));
@@ -66,9 +83,9 @@ export function GridFiguren({ campaignId, art }: { campaignId: string; art: "men
         <p className="gm-leise">{istMonster ? "Noch keine Monster." : "Noch keine Menschen."}</p>
       )}
 
-      <div className="gm-kacheln">
+      <div className="gm-kacheln" ref={rasterRef}>
         {katalog &&
-          sichtbar.map((f) => (
+          aufSeite.map((f) => (
             <button key={f.id} type="button" className="gm-kachel cl-roehre" onClick={() => setOffenId(f.id)}>
               <span className="gm-kachel-symbol" aria-hidden="true">
                 {istMonster ? "✦" : "◉"}
@@ -79,6 +96,24 @@ export function GridFiguren({ campaignId, art }: { campaignId: string; art: "men
             </button>
           ))}
       </div>
+
+      {seiten > 1 && (
+        <div className="gm-blaettern">
+          <button type="button" onClick={() => setSeite((n) => Math.max(0, n - 1))} disabled={aktuelleSeite === 0}>
+            ‹
+          </button>
+          <span>
+            {aktuelleSeite + 1} / {seiten}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSeite((n) => Math.min(seiten - 1, n + 1))}
+            disabled={aktuelleSeite >= seiten - 1}
+          >
+            ›
+          </button>
+        </div>
+      )}
 
       {katalog && offen && (
         <Fenster

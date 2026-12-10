@@ -12,6 +12,9 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  /* Statischer Bereich: füllt die Fläche, das Raster misst sich aus. */
+  flex: 1;
+  min-height: 0;
 }
 
 .gm-ansicht[data-art="monster"],
@@ -84,14 +87,49 @@
   color: var(--nein);
 }
 
+/* Maße müssen zu GM_KACHEL in GridFiguren.tsx passen (useProSeite). */
 .gm-kacheln {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-auto-rows: 66px;
   gap: 12px;
+  align-content: start;
+}
+
+.gm-blaettern {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 0.8em;
+  letter-spacing: var(--versalien);
+  color: var(--text-leise);
+}
+
+.gm-blaettern button {
+  font-family: var(--mono);
+  padding: 2px 12px;
+  border: 1px solid var(--gm-ton, var(--neon));
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.gm-blaettern button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .gm-kachel {
   --roehre-farbe: var(--gm-ton);
+  min-height: 0;
+  overflow: hidden;
   display: grid;
   grid-template-columns: auto 1fr auto;
   grid-template-areas:

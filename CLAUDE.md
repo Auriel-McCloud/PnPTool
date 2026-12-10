@@ -2,6 +2,10 @@
 
 Diese Datei wird von Claude Code automatisch geladen. Sie ist die Quelle der Wahrheit für den Projektstand — bei jeder größeren Änderung aktualisieren. **Bleibt bewusst schlank:** Details wandern nach `docs/api/` bzw. ins Wiki, nicht hier hinein.
 
+## GridMonster: Menschen/Monster scrollen nicht mehr, sondern blättern (10.12.2026)
+
+Mark: „auch im GridMonster-Tool nur in Popups scrollen“ (Leitprinzip `docs/ui-konzept.md`). `gm-menschen`/`gm-monster` stehen jetzt in der `statisch`-Liste in `App.tsx`. `GridFiguren` misst die Kachelfläche mit `useProSeite(rasterRef, GM_KACHEL)` aus und blättert den Rest (`.gm-blaettern`, Filterwechsel → Seite 1). `useProSeite` nimmt dafür optional eigene Kachelmaße, ohne Angabe bleibt die Gegenstände-Kachel. `GM_KACHEL` (190 × 66, Abstand 12) muss zu `.gm-kacheln` in `gridmonster.css` passen. Das Blatt bleibt im Fenster und darf dort scrollen. Harness mit 40 Monstern (gemocktes fetch): Handy 412×915 → 10 je Seite, 4 Seiten; Tablet 768×1024 → 33, 2 Seiten; Querformat 1280×800 → alle 40 auf einer. In allen drei Fällen `scrollHeight` = Bildschirmhöhe. Kein Test mit echter Kampagne, weil der lokale Test-Login nicht funktioniert hat.
+
 ## GridMonster-Fundstücke: echte Gegenstände als Störfaktor statt Leuchtlinien (26.11.2026)
 
 Mark: „nicht blau — Störfaktoren im Bild, wie ein Wald, wo plötzlich ein Fernseher steht“. `GridDinge.tsx` neu: 11 Dinge (+ Kassettenrekorder, Ampel, Handheld) als flache Illustration mit Materialfarben (`--gm-ding-*` in `theme/gridmonster.css`, Klassen `f-*`/`l-*` in `gridmonster/gridmonster.css`), dunkle Kontur, eigene viewBox + `hoehe` je Ding. `GridBoden`: `.gm-fund` (Punkt auf der Ebene, preserve-3d, fährt beim Wechsel mit) enthält flachen Bodenschatten + aufrechtes `.gm-ding`; Ausblenden an den Kindern, weil opacity am preserve-3d-Element das Bild flach drückt. [ÜBERHOLT: „leuchtende Linienzeichnungen“ aus dem Eintrag darunter.]
@@ -1919,6 +1923,27 @@ Spieltisch getestet.**
   grün, noch nicht im Browser angeklickt.
 
 ## Backlog: Mark denkt noch nach (nicht einfach lostbauen)
+
+- **Feedback erste Spielrunde** (21.11.2026, Mark per Telegram — Details
+  noch offen, „über den Rest will ich morgen nachdenken“):
+  - Bugs bei den **Decker-Zusatzaktionen** (welche genau: noch nachfragen).
+  - **Deck-Menü zu unübersichtlich** — Neustrukturierung nötig.
+  - Spieler taten sich schwer, **ihre Tokens auf der Battle-Map zu ziehen**
+    (vermutlich Touch/Handy — noch klären).
+  - **Verhandeln überarbeiten**: das Vorschlags-Prinzip funktioniert am
+    Tisch nicht. Neues Konzept erst mit Mark besprechen.
+  **Nicht von selbst anfangen** — Mark meldet sich mit Details.
+
+- **Kampfmodus, zweite Notiz** (21.11.2026, Mark per Telegram, nur notieren):
+  - **Schadenstyp sichtbar machen** — bei Waffen und Attacken muss im
+    Kampfmodus erkennbar sein, um welchen Schadenstyp es sich handelt.
+  - **Bewegung pro Runde begrenzen** — wie weit sich ein Spieler in einer
+    Runde bewegen darf.
+  - **Wände** — Logik, damit man nicht durch Wände geht, sondern darum
+    herum muss.
+  - **Bewegen vereinfachen** — das Ziehen der Tokens war schon im
+    Runden-Feedback zu schwer; hier nochmal explizit.
+  Konzept und Maße erst mit Mark klären. **Nicht von selbst anfangen.**
 
 - **Offene Popups sollen den Mobil-Reload überstehen** (01.10.2026): Nach
   dem Bereich-Fix (siehe unten) landet man zwar im richtigen Bereich, aber

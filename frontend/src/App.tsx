@@ -433,7 +433,9 @@ function Dashboard() {
         bereich === "kampf" ||
         bereich === "wiki" ||
         bereich === "protokoll" ||
-        bereich === "augments"
+        bereich === "augments" ||
+        bereich === "gm-menschen" ||
+        bereich === "gm-monster"
       }
     >
       {loading && <p style={{ color: "var(--text-leise)" }}>Lade Kampagnen…</p>}
