@@ -91,6 +91,10 @@ export interface HaendlerEintrag {
   /** Tutorial-Shop (10.10.2026): nur im Freebees-Schritt sichtbar, nicht in
    * der normalen Shop-Übersicht. */
   istTutorialShop?: boolean;
+  /** Steht der Spieler gerade in diesem Laden (Aufenthaltsort der Party,
+   * 10.12.2026)? null/fehlt = an keinen Ort gebunden (SL, Online-Laden,
+   * Tutorial-Shop). false = nur schauen, kaufen geht nur vor Ort. */
+  vorOrt?: boolean | null;
 }
 
 export interface KaufResponse {

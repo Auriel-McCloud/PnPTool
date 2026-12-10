@@ -1,7 +1,7 @@
 ---
 title: Währung und Preise
 created: 2026-09-18
-updated: 2026-11-24
+updated: 2026-12-10
 type: konzept
 tags: [wirtschaft, versionsgeschichte, offen]
 sources: [../../reference/Neotopia_Gegenstaende.md, ../../regeln-neotopia.md, ../../../CLAUDE.md]
@@ -108,6 +108,53 @@ und Sortiment-Editor laden still nach, API-GETs sind `no-store`.
 KI-Anlegen, Unikat-Anlegen und Alltagswunsch dürfen den KI-/Stückpreis
 nicht nochmal auf die Kante kopieren: das wäre wieder ein Snapshot.
 Sonderpreis nur über das Preis-Feld in „Ware wählen“.
+
+## Laden vor Ort nur mit der Party am Ort (10.12.2026)
+
+Mark: „aus irgendeinem Grund können die Spieler bei einem Händler permanent
+einkaufen, auch wenn die nicht mehr bei ihm sind — das sollte nicht möglich
+sein!“ Bis dahin reichte die Sichtbarkeit des Ladens für jeden Kauf.
+
+Jetzt gilt für Läden mit Vertriebsart PHYSISCH: Ein Spieler kauft nur, wenn
+seine Party gerade dort steht (Aufenthaltsort im Party-Menü). PCs haben keinen
+eigenen Standort, deshalb zählt die Party. Ohne Party oder ohne
+Aufenthaltsort: nur schauen. Gilt für Einzelkauf, Warenkorb, Tierladen und
+Alltagswunsch.
+
+- **Ausnahmen:** Die SL kauft weiter für jeden, Online-Läden gehen von
+  überall, der Tutorial-Shop bleibt Teil der Charaktererstellung.
+- **Annahme Neko:** Steht die Party an einer Szene (Event), zählt der Laden
+  als „vor Ort“, wenn die Szene über das Beziehungen-Menü mit dem Laden-Ort
+  verbunden ist. Eine Verbindung zwischen zwei Orten zählt nicht.
+- **Oberfläche:** Im Laden steht dann „Ihr seid gerade nicht hier. Schauen
+  geht, einkaufen nur vor Ort.“; Kasse, Verhandeln und Pets fallen weg. In
+  der Übersicht steht beim richtigen Laden „Vor Ort · ihr seid hier“.
+
+Code: `haendler/repository.py::laden_vor_ort`, `haendler/kauf.py::vor_ort`.
+
+## Idee: Online-Bestellung an Versteck oder Ort liefern (10.12.2026, offen)
+
+Mark: „wenn man online Einkäufe macht, könnten die Einkäufe zu dem Versteck
+des Spielers geliefert werden, oder einem anderen Ort … so dass er sie von
+dort holen muss.“
+
+Was es schon gibt: Online-Läden legen eine Bestellung an, die SL liefert per
+„Jetzt liefern“ — heute direkt ins Inventar. Gegenstände können an einem Ort
+liegen (Ablage GELAGERT), Orte können Versteck einer Person sein
+(`versteckVonPersonIds`), und „Aufheben“ prüft, ob man den Ort erreicht.
+
+Offene Achsen:
+
+- **Wohin:** nur ins eigene Versteck, oder auch an einen anderen Ort, den der
+  Spieler kennt?
+- **Wer wählt den Ort:** der Spieler beim Bestellen, oder die SL beim Liefern?
+- **Abholen aus dem Versteck:** Heute erreicht man das eigene Versteck immer,
+  auch von unterwegs. Soll das so bleiben, oder muss die Party dort sein?
+- **Eigene abgelegte Sachen:** Heute holt man eigene Sachen von überall per
+  Ablage zurück in den Rucksack, ohne den Ort zu prüfen. Ohne Änderung wäre
+  „hinliefern und abholen“ wirkungslos.
+- **Direkt ins Inventar:** bleibt das als Möglichkeit, oder liefert online
+  immer an einen Ort?
 
 ## Siehe auch
 

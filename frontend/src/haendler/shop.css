@@ -105,6 +105,10 @@
   color: var(--neon);
 }
 
+.shop-haendler-art[data-hier="true"] {
+  color: var(--gut);
+}
+
 .shop-haendler-spez {
   margin-top: auto;
   display: flex;
@@ -208,6 +212,18 @@
 .shop-kopf-digital-hinweis {
   margin: 0;
   font-size: 12px;
+  color: var(--text-leise);
+}
+
+/* Laden vor Ort, Party steht woanders (10.12.2026): nur schauen. */
+.shop-nicht-hier {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--text-leise);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--text-leise);
 }
 

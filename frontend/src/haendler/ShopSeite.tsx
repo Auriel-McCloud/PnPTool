@@ -162,7 +162,11 @@ export function ShopSeite({
   // Käufer noch keinen Begleiter hat (Mark, 18.11.2026) — sonst ist der
   // Reiter irrelevant. meineCritter ist für die SL ohne eigenen Charakter
   // immer leer, der Reiter zeigt sich ihr also schon bei leerem Angebot nicht.
-  const zeigePetsReiter = pets.length > 0 && meineCritter.length === 0;
+  // Laden vor Ort, Party steht woanders (10.12.2026, Mark): schauen ja,
+  // kaufen nein — Warenkorb, Verhandeln und Tierladen fallen weg, der
+  // Server lehnt jeden Kauf ohnehin mit 409 ab.
+  const nichtHier = !istGm && haendler.vorOrt === false;
+  const zeigePetsReiter = pets.length > 0 && meineCritter.length === 0 && !nichtHier;
 
   const posten = postenBerechnen(warenkorb.zeilen, sortiment, kaeufer?.gratisTyp ?? "");
   const warenkorbSumme = posten.reduce((s, p) => s + p.summe, 0);
@@ -271,7 +275,13 @@ export function ShopSeite({
         </div>
       )}
 
-      {eigenePersonId && (
+      {nichtHier && (
+        <p className="shop-nicht-hier">
+          Ihr seid gerade nicht hier. Schauen geht, einkaufen nur vor Ort.
+        </p>
+      )}
+
+      {eigenePersonId && !nichtHier && (
         <div className="shop-kasse">
           {kaeufer && (
             <p className="shop-kapital">
@@ -347,9 +357,10 @@ export function ShopSeite({
               key={ware.gegenstandId}
               ware={ware}
               seltenheit={seltenheitVon(ware.gegenstandId)}
-              kannVerhandeln={!istDigital && !istGm}
+              kannVerhandeln={!istDigital && !istGm && !nichtHier}
               imWarenkorb={warenkorb.zeilen.find((z) => z.gegenstandId === ware.gegenstandId)?.anzahl ?? 0}
-              warenkorbAktiv={warenkorb.aktiv}
+              warenkorbAktiv={warenkorb.aktiv && !nichtHier}
+              sperrGrund={nichtHier ? "Ihr seid gerade nicht hier — einkaufen nur vor Ort" : undefined}
               kapital={kaeufer ? kaeufer.kapital : null}
               warenkorbSumme={warenkorbSumme}
               onInDenWarenkorb={(anzahl) => {
@@ -359,7 +370,7 @@ export function ShopSeite({
                 warenkorb.hinzufuegen(ware, anzahl);
               }}
               onVerhandelnAnfragen={
-                !istDigital && !istGm ? (preis) => verhandeln(ware, preis) : undefined
+                !istDigital && !istGm && !nichtHier ? (preis) => verhandeln(ware, preis) : undefined
               }
             />
           ))}

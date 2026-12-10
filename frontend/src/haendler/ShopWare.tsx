@@ -29,6 +29,7 @@ export function ShopWare({
   warenkorbAktiv,
   kapital,
   warenkorbSumme = 0,
+  sperrGrund,
   onInDenWarenkorb,
   onVerhandelnAnfragen,
 }: {
@@ -46,6 +47,9 @@ export function ShopWare({
   kapital?: number | null;
   /** Was im Warenkorb schon zusammenkommt (für „Danach noch“). */
   warenkorbSumme?: number;
+  /** Warum der Warenkorb gesperrt ist, falls nicht „kein Käufer“ —
+   * z. B. Laden vor Ort, Party steht woanders (10.12.2026). */
+  sperrGrund?: string;
   onInDenWarenkorb: (anzahl: number) => void;
   onVerhandelnAnfragen?: (vorgeschlagenerPreis: number) => Promise<void>;
 }) {
@@ -217,7 +221,7 @@ export function ShopWare({
                 type="button"
                 onClick={inDenWarenkorb}
                 disabled={!warenkorbAktiv || einzelstueckSchonImKorb}
-                title={warenkorbAktiv ? undefined : "Kein Käufer gewählt — ohne Charakter gibt es keinen Warenkorb"}
+                title={warenkorbAktiv ? undefined : sperrGrund ?? "Kein Käufer gewählt — ohne Charakter gibt es keinen Warenkorb"}
                 className="shop-ware-kaufen-btn"
               >
                 🛒 In den Warenkorb

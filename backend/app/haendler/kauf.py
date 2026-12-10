@@ -101,6 +101,32 @@ def kaeufer_bestimmen(viewer: Viewer, kaeufer_person_id: str | None) -> str:
     return viewer.person_id
 
 
+async def vor_ort(campaign_id: str, haendler: dict, viewer: Viewer) -> bool | None:
+    """Steht der Spieler gerade in diesem Laden?
+
+    None = der Laden ist an keinen Ort gebunden: die SL (kauft für jeden,
+    entscheidet am Tisch selbst), Online-Läden (Vertriebsart DIGITAL) und
+    der Tutorial-Shop der Charaktererstellung. Sonst zählt der Aufenthaltsort
+    der eigenen Party (`repository.laden_vor_ort`, 10.12.2026).
+    """
+    if viewer.role == "GM" or haendler.get("istTutorialShop") or haendler.get("vertriebsart") == "DIGITAL":
+        return None
+    if not viewer.person_id:
+        return False
+    return haendler["id"] in await repository.laden_vor_ort(campaign_id, viewer.person_id)
+
+
+async def vor_ort_pruefen(campaign_id: str, haendler: dict, viewer: Viewer) -> None:
+    """409, wenn ein Spieler in einem Laden vor Ort kaufen will, in dem er
+    gerade nicht steht. Gilt für jeden Kaufweg (Einzelkauf, Warenkorb,
+    Tierladen, Alltagswunsch) — die Routen rufen das alle auf."""
+    if await vor_ort(campaign_id, haendler, viewer) is False:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Ihr seid gerade nicht bei „{haendler.get('name') or 'diesem Laden'}“ — einkaufen geht hier nur vor Ort.",
+        )
+
+
 def _benannt(name: str | None, text: str) -> str:
     return f"„{name}“: {text}" if name else text
 

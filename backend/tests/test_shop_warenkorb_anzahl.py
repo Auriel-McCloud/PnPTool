@@ -87,6 +87,19 @@ async def _kaeufer(cid: str, kapital: int, rasse: str = "", fertig: bool = True)
             rasse=rasse,
             fertig=fertig,
         )
+        # Shop vor Ort (10.12.2026): Spieler kaufen in einem Laden vor Ort
+        # nur, wenn ihre Party dort steht — die Käuferin steht im Laden.
+        await session.run(
+            """
+            MATCH (p:Person {id: $pid}), (o:Ort {campaignId: $cid, istShop: true})
+            CREATE (pa:Party {id: $party, campaignId: $cid, name: 'Squad'})
+            CREATE (p)-[:MITGLIED_VON]->(pa)
+            CREATE (pa)-[:BEFINDET_SICH_AN]->(o)
+            """,
+            cid=cid,
+            pid=pid,
+            party=str(uuid.uuid4()),
+        )
     return pid
 
 

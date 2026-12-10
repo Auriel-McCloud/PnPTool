@@ -2265,3 +2265,7 @@ Elektronik-Dinge stehen ab und zu in einem Gitterfeld. Nebenbei: GridMonster-Fig
 ## [2026-11-26] update | GridMonster-Fundstücke als echte Gegenstände (Störfaktor)
 
 Materialfarben statt Leuchtlinien, 11 Dinge inkl. Kassettenrekorder, Ampel, Handheld. Siehe [[entities/mehrsystem-rpgrid]].
+
+## [2026-12-10] update | Laden vor Ort nur mit der Party am Ort
+
+Spieler kaufen in einem Laden vor Ort nur noch, wenn ihre Party dort steht (oder an einer mit dem Laden verbundenen Szene). Idee Online-Lieferung an Versteck/Ort mit offenen Achsen notiert. Siehe [[concepts/waehrung-und-preise]].

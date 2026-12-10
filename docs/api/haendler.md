@@ -159,6 +159,16 @@ POST /api/campaigns/{campaign_id}/haendler/{haendler_id}/kaufen-warenkorb
   für Altbestand); `POST .../bestellungen/{id}/liefern` übergibt denselben
   Stapel.
 
+### Nur vor Ort (10.12.2026)
+
+Bei Läden mit Vertriebsart `PHYSISCH` antworten `POST .../kaufen`,
+`.../kaufen-warenkorb`, `.../pets/kaufen` und `.../alltagswunsch` einem
+Spieler mit **409** („Ihr seid gerade nicht bei „X“ — einkaufen geht hier nur
+vor Ort.“), wenn seine Party nicht an diesem Laden-Ort steht (oder an einem
+Event mit `VERBINDUNG` zum Laden-Ort). SL, `DIGITAL` und Tutorial-Shop sind
+frei. `GET /haendler` und `GET /haendler/{id}` liefern dazu `vorOrt`
+(`true`/`false`, `null` = ungebunden).
+
 ## Endpunkte
 
 Basis: `/api/campaigns/{campaign_id}/haendler`

@@ -231,6 +231,10 @@ class HaendlerEintrag(BaseModel):
     sichtbarkeit: str
     sichtbarFuer: list[str]
     haendler: list[HaendlerGesicht] = []
+    # Steht der Spieler gerade in diesem Laden (Aufenthaltsort der Party,
+    # 10.12.2026)? None = an keinen Ort gebunden: SL, Online-Laden,
+    # Tutorial-Shop. False = nur schauen, kaufen nur vor Ort.
+    vorOrt: bool | None = None
 
 
 class StandortRequest(BaseModel):

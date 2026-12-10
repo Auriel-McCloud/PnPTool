@@ -170,6 +170,40 @@ async def hole(campaign_id: str, shop_id: str) -> dict | None:
         return _decode_shop(dict(record)) if record else None
 
 
+async def laden_vor_ort(campaign_id: str, person_id: str) -> set[str]:
+    """IDs der Läden, an denen diese Person gerade steht.
+
+    10.12.2026, Mark: Spieler konnten bei einem Händler weiter einkaufen,
+    obwohl sie längst nicht mehr bei ihm waren — der Kauf prüfte nur die
+    Sichtbarkeit des Ladens. Maßstab ist jetzt der Aufenthaltsort der
+    eigenen Party (PCs haben keinen eigenen Standort, siehe
+    `items/repository.py::moegliche_ablageziele`). Es zählt:
+
+    - die Party steht direkt am Laden-Ort, oder
+    - die Party steht an einem Event (Szene), das über eine normale
+      Verbindung mit dem Laden-Ort verknüpft ist — dasselbe Signal „gehört
+      hierher“ wie in `party/repository.py::kampf_kandidaten`.
+    """
+    driver = get_driver()
+    async with driver.session() as session:
+        result = await session.run(
+            """
+            MATCH (:Person {id: $person_id, campaignId: $campaign_id})
+                  -[:MITGLIED_VON]->(:Party)-[:BEFINDET_SICH_AN]->(ziel)
+            OPTIONAL MATCH (ziel)-[:VERBINDUNG]-(verbunden:Ort)
+            WHERE ziel:Event
+            WITH collect(DISTINCT ziel) + collect(DISTINCT verbunden) AS orte
+            UNWIND orte AS o
+            WITH o WHERE o:Ort AND coalesce(o.istShop, false)
+            RETURN collect(DISTINCT o.id) AS ids
+            """,
+            campaign_id=campaign_id,
+            person_id=person_id,
+        )
+        record = await result.single()
+        return set(record["ids"]) if record else set()
+
+
 async def standort_setzen(campaign_id: str, haendler_id: str, ort_id: str | None) -> dict | None | bool:
     """Bindet einen Händler an einen Laden-Ort (BETREIBT + BEFINDET_SICH_AN).
 

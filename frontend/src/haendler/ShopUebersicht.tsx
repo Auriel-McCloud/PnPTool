@@ -85,8 +85,8 @@ export function ShopUebersicht({
             onClick={() => setOffenerHaendler(h.id)}
           >
             <span className="shop-haendler-name">{h.name}</span>
-            <span className="shop-haendler-art" data-art={h.vertriebsart}>
-              {h.vertriebsart === "DIGITAL" ? "Online" : "Vor Ort"}
+            <span className="shop-haendler-art" data-art={h.vertriebsart} data-hier={h.vorOrt === true}>
+              {h.vertriebsart === "DIGITAL" ? "Online" : h.vorOrt === true ? "Vor Ort · ihr seid hier" : "Vor Ort"}
             </span>
             {h.spezialisierung.length > 0 && (
               <span className="shop-haendler-spez">

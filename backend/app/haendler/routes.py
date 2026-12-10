@@ -60,9 +60,17 @@ router = APIRouter(
 async def alle(campaign_id: str, viewer: Viewer = Depends(get_viewer)):
     """Alle Händler dieser Kampagne — für Kachel-Übersicht/Kontaktliste."""
     roh = await repository.liste(campaign_id)
-    return [
+    sichtbar = [
         h for h in roh
         if is_visible_to(h.get("sichtbarkeit") or "GM", h.get("sichtbarFuer") or [], viewer.role, viewer.person_id)
+    ]
+    if viewer.role == "GM" or not viewer.person_id:
+        return sichtbar
+    # vorOrt (10.12.2026): einmal den Aufenthaltsort lesen, nicht pro Laden.
+    hier = await repository.laden_vor_ort(campaign_id, viewer.person_id)
+    return [
+        {**h, "vorOrt": None if h.get("vertriebsart") == "DIGITAL" else h["id"] in hier}
+        for h in sichtbar
     ]
 
 
@@ -85,7 +93,8 @@ async def _haendler_oder_404(campaign_id: str, haendler_id: str, viewer: Viewer)
 
 @router.get("/{haendler_id}", response_model=HaendlerEintrag)
 async def einzeln(campaign_id: str, haendler_id: str, viewer: Viewer = Depends(get_viewer)):
-    return await _haendler_oder_404(campaign_id, haendler_id, viewer)
+    haendler = await _haendler_oder_404(campaign_id, haendler_id, viewer)
+    return {**haendler, "vorOrt": await kauf.vor_ort(campaign_id, haendler, viewer)}
 
 
 @router.put("/{haendler_id}/standort", response_model=HaendlerEintrag | None, dependencies=[Depends(require_campaign_gm)])
@@ -233,6 +242,7 @@ async def kaufen(campaign_id: str, haendler_id: str, body: KaufRequest, viewer: 
     (TutorialShopPopup) nutzt weiterhin diese Route Stück für Stück.
     """
     haendler = await _haendler_oder_404(campaign_id, haendler_id, viewer)
+    await kauf.vor_ort_pruefen(campaign_id, haendler, viewer)
     kaeufer_id = kauf.kaeufer_bestimmen(viewer, body.kaeuferPersonId)
     plan = await kauf.posten_pruefen(
         campaign_id, haendler_id, haendler, kaeufer_id, [(body.gegenstandId, body.anzahl)]
@@ -268,6 +278,7 @@ async def kaufen_warenkorb(
     haendler = await _haendler_oder_404(campaign_id, haendler_id, viewer)
     if haendler.get("istTutorialShop"):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Der Tutorial-Shop hat keinen Warenkorb")
+    await kauf.vor_ort_pruefen(campaign_id, haendler, viewer)
     kaeufer_id = kauf.kaeufer_bestimmen(viewer, body.kaeuferPersonId)
     plan = await kauf.posten_pruefen(
         campaign_id,
@@ -340,6 +351,7 @@ async def pet_kaufen(campaign_id: str, haendler_id: str, body: PetKaufRequest, v
     der Verkäufer den Verkauf. Die Spielleitung bleibt davon unberührt.
     """
     haendler = await _haendler_oder_404(campaign_id, haendler_id, viewer)
+    await kauf.vor_ort_pruefen(campaign_id, haendler, viewer)
 
     if viewer.role == "GM":
         if not body.kaeuferPersonId:
@@ -621,7 +633,8 @@ async def alltagswunsch_stellen(
     SOFORT automatisch abgelehnt, ohne die SL zu behelligen."""
     if not viewer.person_id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Kein eigener Charakter")
-    await _haendler_oder_404(campaign_id, haendler_id, viewer)
+    haendler = await _haendler_oder_404(campaign_id, haendler_id, viewer)
+    await kauf.vor_ort_pruefen(campaign_id, haendler, viewer)
 
     wunsch = await alltagswunsch.wunsch_erstellen(campaign_id, haendler_id, viewer.person_id, body.text)
     if wunsch is None:
