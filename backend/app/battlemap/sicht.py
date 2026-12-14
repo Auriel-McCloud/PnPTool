@@ -392,3 +392,89 @@ def ansicht_waende(
             ):
                 sichtbar.add(ziel["id"])
     return [dict(t) for t in roh if t["id"] in sichtbar]
+
+
+# --- Kartennebel (14.12.2026) -------------------------------------------
+# Fog of War dunkelt auch das Kartenbild ab: unerkundet dunkel, schon
+# gesehen gedimmt, gerade im Blick hell. Einheit ist das Hex-Feld, dieselbe
+# Sicht wie bei den Tokens (vorderer Halbkreis bzw. Rundumsicht, keine
+# Reichweitengrenze, Wände blockieren).
+
+# Saum in Hex-Radien (Ecke zu Mitte = 1): eine Wand, die das Zielfeld selbst
+# berührt, verdeckt es nicht. Wände stellen oft Objekte dar (Auto, Tisch);
+# ohne Saum endet die Sicht genau auf der Linie und man sieht das Objekt mit
+# Pech nie. Weil Wände an Hex-Ecken einrasten, deckt 1.0 genau die erste
+# Feldreihe hinter der Wand mit auf (Mitte–Kante = 0.866). Annahme Neko,
+# nach dem Praxistest nachjustieren.
+WAND_SAUM = 1.0
+
+
+def _abstand_punkt_strecke(p: tuple[float, float], a: tuple[float, float], b: tuple[float, float]) -> float:
+    ax, ay = a
+    bx, by = b
+    dx, dy = bx - ax, by - ay
+    laenge2 = dx * dx + dy * dy
+    if laenge2 <= 1e-12:
+        return math.hypot(p[0] - ax, p[1] - ay)
+    t = max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / laenge2))
+    return math.hypot(p[0] - (ax + t * dx), p[1] - (ay + t * dy))
+
+
+def _wand_strecken(waende: list[dict] | None) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+    strecken = []
+    for wand in waende or []:
+        try:
+            strecken.append(((float(wand["ax"]), float(wand["ay"])), (float(wand["bx"]), float(wand["by"]))))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return strecken
+
+
+def sieht_kartenfeld(
+    auge: dict,
+    q: int,
+    r: int,
+    strecken: list[tuple[tuple[float, float], tuple[float, float]]],
+    saum: float = WAND_SAUM,
+) -> bool:
+    """Liegt das Feld im Blick dieses Auges? Wände mit Saum (siehe oben)."""
+    if auge.get("hexQ") is None or auge.get("hexR") is None:
+        return False
+    aq, ar = int(auge["hexQ"]), int(auge["hexR"])
+    if not auge.get("rundumsicht"):
+        richtung = sektor(aq, ar, q, r)
+        if richtung is not None and richtung not in vorderkegel(int(auge.get("blickrichtung") or 0)):
+            return False
+    if aq == q and ar == r:
+        return True
+    a = zentrum(aq, ar)
+    b = zentrum(q, r)
+    x0, x1 = min(a[0], b[0]), max(a[0], b[0])
+    y0, y1 = min(a[1], b[1]), max(a[1], b[1])
+    for c, d in strecken:
+        # Grober Rahmen-Test zuerst: läuft bei jedem Kartenzug für alle Felder.
+        if max(c[0], d[0]) < x0 or min(c[0], d[0]) > x1 or max(c[1], d[1]) < y0 or min(c[1], d[1]) > y1:
+            continue
+        if segmente_kreuzen(a, b, c, d) and _abstand_punkt_strecke(b, c, d) > saum:
+            return False
+    return True
+
+
+def sicht_felder(
+    augen: list[dict],
+    felder: list[tuple[int, int]],
+    waende: list[dict] | None,
+    saum: float = WAND_SAUM,
+) -> set[str]:
+    """Kartenfelder (``"q,r"``), die mindestens eins der Augen gerade sieht."""
+    strecken = _wand_strecken(waende)
+    sichtbar: set[str] = set()
+    for q, r in felder:
+        for auge in augen:
+            if sieht_kartenfeld(auge, q, r, strecken, saum):
+                sichtbar.add(f"{q},{r}")
+                break
+    for auge in augen:
+        if auge.get("hexQ") is not None and auge.get("hexR") is not None:
+            sichtbar.add(f"{int(auge['hexQ'])},{int(auge['hexR'])}")
+    return sichtbar

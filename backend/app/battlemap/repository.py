@@ -187,3 +187,37 @@ async def setze_geloescht(campaign_id: str, karte_id: str, geloescht: bool) -> d
         result = await session.run(query, campaign_id=campaign_id, karte_id=karte_id, geloescht=geloescht)
         record = await result.single()
         return _mit_defaults(record) if record else None
+
+
+# Kartennebel (14.12.2026): erkundete Felder je Spieler-Charakter, über
+# Kämpfe hinweg an der Karte. Bewusst nicht in FIELDS — gehört nicht in die
+# Kartenantwort, jeder Spieler bekommt nur seinen Teil über den Kampf.
+async def erkundet_holen(campaign_id: str, karte_id: str) -> dict[str, list[str]]:
+    driver = get_driver()
+    query = """
+        MATCH (n:Battlemap {id: $karte_id, campaignId: $campaign_id})
+        RETURN n.erkundet AS erkundet
+    """
+    async with driver.session() as session:
+        result = await session.run(query, campaign_id=campaign_id, karte_id=karte_id)
+        record = await result.single()
+    roh = record["erkundet"] if record else None
+    if not roh:
+        return {}
+    try:
+        daten = json.loads(roh)
+    except (json.JSONDecodeError, TypeError):
+        return {}
+    if not isinstance(daten, dict):
+        return {}
+    return {str(k): [str(x) for x in v] for k, v in daten.items() if isinstance(v, list)}
+
+
+async def erkundet_setzen(campaign_id: str, karte_id: str, erkundet: dict[str, list[str]]) -> None:
+    driver = get_driver()
+    query = """
+        MATCH (n:Battlemap {id: $karte_id, campaignId: $campaign_id})
+        SET n.erkundet = $erkundet
+    """
+    async with driver.session() as session:
+        await session.run(query, campaign_id=campaign_id, karte_id=karte_id, erkundet=json.dumps(erkundet))

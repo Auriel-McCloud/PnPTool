@@ -143,6 +143,24 @@
   z-index: -1;
   pointer-events: none;
 }
+/* Kartennebel (14.12.2026): liegt direkt über dem Kartenbild (gleiches
+   z-index, später im DOM), unter Zeichnung, Raster, Wänden und Tokens.
+   Farbe aus der Bühnenfläche, damit er zu jedem Theme passt. */
+.bm-nebel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: -1;
+  pointer-events: none;
+}
+.bm-nebel-dunkel {
+  fill: color-mix(in srgb, var(--flaeche) 90%, transparent);
+}
+.bm-nebel-erkundet {
+  fill: color-mix(in srgb, var(--flaeche) 55%, transparent);
+}
 .bm-skizze {
   z-index: 0;
 }

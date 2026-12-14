@@ -112,6 +112,14 @@ export interface Kampf {
   /** Ki-Tama-Item-IDs, deren einer Ruf in diesem Kampf schon weg ist. */
   verbrauchteBeschwoerungen?: string[];
   battlemapId?: string | null;
+  /** Kartennebel (14.12.2026), nur für Spieler bei Fog of War. Fehlt = klare Karte. */
+  nebel?: KartenNebel | null;
+}
+
+/** Hex-Schlüssel "q,r": was gerade im Blick ist und was schon erkundet wurde. */
+export interface KartenNebel {
+  sicht: string[];
+  erkundet: string[];
 }
 
 export interface MatrixZeile {

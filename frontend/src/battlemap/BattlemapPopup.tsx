@@ -75,6 +75,10 @@ export function BattlemapPopup({
   const wandVon = useRef<{ ax: number; ay: number; px: number; py: number } | null>(null);
   const [wandZiel, setWandZiel] = useState<{ ax: number; ay: number; px: number; py: number } | null>(null);
   const [wandWeg, setWandWeg] = useState<number | null>(null);
+  // Kartennebel (14.12.2026): kommt nur für Spieler bei Fog of War vom
+  // Server. null = klare Karte (SL, Fog aus, kein Kartenbild).
+  const [nebel, setNebel] = useState<{ sicht: string[]; erkundet: string[] } | null>(null);
+  const [nebelWeg, setNebelWeg] = useState(false);
   // Ansicht schwenken (08.11.2026): rein lokales Schwenken für ALLE (auch
   // Spieler) per Ziehen auf der leeren Karte im Modus "Schieben" — anders als
   // "Grid schieben" (nur SL, schreibt originX/originY in die DB und
@@ -171,6 +175,7 @@ export function BattlemapPopup({
         // nächsten zufälligen Kartenzug leer/leer-ähnlich, wenn der
         // WS-Connect minimal später kam als dieser REST-Call.
         if (k) setSichtDa(true);
+        setNebel(k?.nebel ?? null);
       }
     });
     leitung.current = verbindeBattlemapLive(
@@ -184,6 +189,7 @@ export function BattlemapPopup({
         }
         if (n.typ === "tokens") {
           setSichtDa(true);
+          setNebel(n.daten.nebel ?? null);
           if (n.daten.waende) setLinien(n.daten.waende);
           setKampf((alt) => ({
             id: alt?.id ?? "",
@@ -500,6 +506,26 @@ export function BattlemapPopup({
     sichtY0,
   );
 
+  // Kartennebel als zwei Pfade (je einer für „unerkundet“ und „erkundet“):
+  // ein Pfad mit vielen Hex-Unterpfaden hat keine Haarfugen zwischen den
+  // Feldern, anders als viele halbtransparente Einzel-Polygone.
+  let nebelDunkel = "";
+  let nebelErkundet = "";
+  if (nebel) {
+    const sicht = new Set(nebel.sicht);
+    const erkundet = new Set(nebel.erkundet);
+    const teile: { dunkel: string[]; erkundet: string[] } = { dunkel: [], erkundet: [] };
+    for (const { q, r } of hexListe) {
+      const key = `${q},${r}`;
+      if (sicht.has(key)) continue;
+      const { x, y } = hexNachPixel(q, r, size, ox, oy);
+      const d = `M${hexEcken(x, y, size * 1.01).replace(/ /g, "L")}Z`;
+      (erkundet.has(key) ? teile.erkundet : teile.dunkel).push(d);
+    }
+    nebelDunkel = teile.dunkel.join("");
+    nebelErkundet = teile.erkundet.join("");
+  }
+
   function inPartei(t: Teilnehmer) {
     if (t.personId && partei.has(t.personId)) return true;
     if (t.besitzerId && partei.has(t.besitzerId)) return true;
@@ -624,6 +650,9 @@ export function BattlemapPopup({
             </button>
             <button type="button" data-aktiv={spawnArt === "npc"} onClick={() => setSpawnArt(spawnArt === "npc" ? null : "npc")}>
               NPC-Spawn
+            </button>
+            <button type="button" onClick={() => setNebelWeg(true)}>
+              Nebel zurücksetzen
             </button>
             {onEinstellungenOeffnen && (
               <button type="button" className="port-mini" onClick={onEinstellungenOeffnen}>
@@ -822,6 +851,19 @@ export function BattlemapPopup({
             />
           )}
         </svg>
+        {nebel && (
+          <svg className="bm-nebel" width="100%" height="100%" aria-hidden="true">
+            <defs>
+              <filter id={`bm-nebel-weich-${karte.id}`} x="-5%" y="-5%" width="110%" height="110%">
+                <feGaussianBlur stdDeviation={size * 0.3} />
+              </filter>
+            </defs>
+            <g filter={`url(#bm-nebel-weich-${karte.id})`}>
+              {nebelErkundet && <path className="bm-nebel-erkundet" d={nebelErkundet} />}
+              {nebelDunkel && <path className="bm-nebel-dunkel" d={nebelDunkel} />}
+            </g>
+          </svg>
+        )}
         <svg className="bm-grid" width="100%" height="100%">
           {hexListe.map(({ q, r }) => {
             const { x, y } = hexNachPixel(q, r, size, ox, oy);
@@ -971,6 +1013,18 @@ export function BattlemapPopup({
         </div>
       </div>
     </Fenster>
+    {nebelWeg && (
+      <Bestaetigung
+        titel="Nebel zurücksetzen?"
+        text="Bist du sicher? Alle Spieler vergessen, was sie auf dieser Karte schon erkundet haben. Was sie gerade sehen, bleibt hell."
+        jaText="Zurücksetzen"
+        onNein={() => setNebelWeg(false)}
+        onJa={() => {
+          setNebelWeg(false);
+          void battlemapApi.erkundetZuruecksetzen(campaignId, karteId).catch(() => undefined);
+        }}
+      />
+    )}
     {wandWeg != null && (
       <Bestaetigung
         titel="Wand weg?"

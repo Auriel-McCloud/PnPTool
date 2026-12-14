@@ -2273,3 +2273,7 @@ Spieler kaufen in einem Laden vor Ort nur noch, wenn ihre Party dort steht (oder
 ## [2026-12-14] idee | Kartennebel auf der Battlemap
 
 Fog of War soll auch das Kartenbild abdunkeln: unerkundet dunkel, gesehen gedimmt, aktuelle Sicht hell, Wände mit Saum. Skizze plus offene Achsen (wer teilt, wie lange) in [[entities/battlemap]].
+
+## [2026-12-14] update | Kartennebel gebaut
+
+Entschieden: jeder Charakter für sich, erkundet bleibt über Kämpfe an der Karte, SL setzt zurück. Gebaut mit Wand-Saum einer Feldreihe. Siehe [[entities/battlemap]].

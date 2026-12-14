@@ -95,6 +95,12 @@ Löscht den Kampf-Node, alle sind wieder im "Erkunden"-Modus.
 - `POST /begleiter/{art}/{id}/freisetzen` → Kampf. Keine Probe, keine Runden; Critter/KI als `personId`, Sprite/Geist als `begleiterId`, Initiative 0 (danach `POST /teilnehmer/{tid}/initiative`). Schon dabei = unverändert. Fremder Begleiter = 404.
 - `POST /begleiter/{art}/{id}/zurueckrufen` → Kampf. Nimmt die Zeile(n) ohne `rundenVerbleibend` wieder raus; danach erneut freisetzbar.
 
+### Kartennebel (14.12.2026)
+
+Bei `fogOfWar` an tragen `GET /kampf/karte` (Spieler) und der WS-Rundruf `tokens` auf `/battlemaps/{id}/live` ein Feld `nebel: {sicht: ["q,r", …], erkundet: ["q,r", …]}`. Fehlt es, ist die Karte klar (SL, Fog aus, kein Kartenbild, Matrix-Hot-Live-Sicht).
+
+`DELETE /api/campaigns/{cid}/battlemaps/{id}/erkundet` (nur SL) → 204. Alle Spieler vergessen das Erkundete dieser Karte; läuft ein Kampf auf ihr, folgt sofort ein `tokens`-Rundruf.
+
 ## Initiative-Eingabe
 
 Wenn die SL eine WARNUNG mit `initiative: true` schickt, erscheint auf den

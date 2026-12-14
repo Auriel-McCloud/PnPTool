@@ -405,6 +405,24 @@ Offene Achsen:
 - **Wie lange bleibt es erkundet:** die Karte merkt es sich über Kämpfe hinweg (bis die SL zurücksetzt) / nur für den laufenden Kampf.
 - **Annahme bei „leg los“:** Saum eine Feldreihe, Dunkelstufen als Konstanten zum Nachjustieren nach dem Praxistest.
 
+## Entschieden + gebaut 14.12.2026 — Kartennebel
+
+Mark (per `clarify`): **jeder Charakter für sich** (wie die Token-Sicht), und **die Karte merkt es sich über Kämpfe hinweg, die SL kann zurücksetzen**. Ersetzt die offenen Achsen oben.
+
+Gebaut, nur bei `fogOfWar` an und nur für Spieler:
+
+- Server rechnet bei jedem Kartenzug (`kampf/routes.py::_nebel`, auch wenn der Spieler die Karte gerade nicht offen hat) je Spieler-Charakter die Felder im Blick (`battlemap/sicht.py::sicht_felder`) über alle Felder des Kartenbilds (`battlemap/hex.py::felder_im_rechteck`). Augen wie bei Tokens: eigener Charakter, eigene Drohnen, eigene Beschwörungen; Hot-Körper nicht. NPCs bekommen keinen Nebel.
+- Erkundet = Vereinigung aller je gesehenen Felder, JSON auf `Battlemap.erkundet` (`{personId: ["q,r", …]}`), nicht Teil der Kartenantwort. Geschrieben wird nur, wenn etwas Neues dazukommt.
+- Spieler bekommt `nebel: {sicht, erkundet}` im REST `/kampf/karte` und im WS-`tokens`-Rundruf. Matrix-Hot-Live-Sicht bekommt keinen Nebel (sieht wie die SL).
+- Darstellung `BattlemapPopup.tsx`: SVG `.bm-nebel` direkt über dem Kartenbild, unter Zeichnung, Raster, Wänden und Tokens. Zwei Pfade (unerkundet 90 %, erkundet 55 % Deckung, Farbe aus `--flaeche`, also je Theme passend), weichgezeichnet. Im Blick: frei.
+- Wand-Saum `WAND_SAUM = 1.0` Hex-Radius: eine Wand, die das Zielfeld selbst berührt, verdeckt es nicht → die erste Feldreihe direkt hinter einer Wand ist sichtbar.
+- SL sieht die Karte klar. Knopf „Nebel zurücksetzen“ in der SL-Leiste (mit Bestätigung) → `DELETE /battlemaps/{id}/erkundet`, danach sofort Rundruf.
+- Ohne Kartenbild kein Nebel.
+
+**Annahmen Neko** (nach dem Praxistest nachjustieren): Saum eine Feldreihe; Deckung 90 %/55 %; Weichzeichnung 0,3 × Feldgröße; Reset immer für alle Spieler einer Karte. **Bekannte Lücke:** verschiebt die SL das Raster (`Grid schieben`/Größe), bleibt das Erkundete an den Hex-Koordinaten hängen und rutscht gegen das Bild — dann „Nebel zurücksetzen“.
+
+**Verifiziert:** `tests/test_battlemap_nebel.py` (Kegel, Rundumsicht, Saum hinter der Wand, Vereinigung mehrerer Augen, `_nebel` mit Drohne/NPC/fremdem Charakter, Umdrehen behält Erkundetes, kein Schreibzugriff ohne Neues, ohne Bild kein Nebel), `npx tsc -b`.
+
 ## Siehe auch
 
 - [[../concepts/kampf-und-initiative]]

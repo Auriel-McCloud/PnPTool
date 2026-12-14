@@ -127,6 +127,9 @@ class KampfResponse(BaseModel):
     # Ki-Tama-Item-IDs, deren einer Ruf in diesem Kampf schon weg ist.
     verbrauchteBeschwoerungen: list[str] = []
     battlemapId: str | None = None
+    # Kartennebel (14.12.2026), nur für Spieler bei Fog of War:
+    # {"sicht": ["q,r", ...], "erkundet": ["q,r", ...]}. Fehlt = klare Karte.
+    nebel: dict[str, list[str]] | None = None
 
 
 class TeilnehmerInput(BaseModel):
@@ -334,6 +337,66 @@ async def _speicher_frisch(kampf: dict) -> dict:
     return speicher
 
 
+async def _nebel(kampf: dict) -> tuple[dict[str, list[str]], dict[str, list[str]]] | None:
+    """Kartennebel (14.12.2026): was jeder Spieler-Charakter gerade sieht und
+    was er auf dieser Karte schon erkundet hat.
+
+    Augen wie bei der Token-Sicht: eigener Charakter plus eigene Drohnen und
+    Beschwörungen, die Party teilt nicht. Erkundet bleibt an der Karte, über
+    Kämpfe hinweg, bis die SL zurücksetzt. Läuft bei jedem Kartenzug, auch
+    wenn der Spieler die Karte gerade nicht offen hat. Ohne Kartenbild kein
+    Nebel (keine Fläche, über die man ihn legen könnte) → None.
+    """
+    from app.battlemap import repository as karten_repo
+    from app.battlemap.hex import felder_im_rechteck
+    from app.battlemap.sicht import sicht_felder
+
+    cid = kampf.get("_campaignId")
+    kid = kampf.get("battlemapId")
+    if not cid or not kid:
+        return None
+    karte = await karten_repo.holen(cid, kid)
+    if not karte or not karte.get("bildUrl") or not karte.get("bildBreite") or not karte.get("bildHoehe"):
+        return None
+    felder = felder_im_rechteck(
+        karte["bildBreite"], karte["bildHoehe"], karte["hexGroesse"], karte["originX"], karte["originY"]
+    )
+    npc_ids = kampf.get("_npcIds") or set()
+    augen_je: dict[str, list[dict]] = {}
+    for t in karten_liste(kampf):
+        if t.get("zusatzzug") or t.get("hotKoerper") or t.get("hexQ") is None or t.get("hexR") is None:
+            continue
+        kontrolleur = t.get("besitzerId") or t.get("personId")
+        if not kontrolleur or kontrolleur in npc_ids:
+            continue
+        augen_je.setdefault(kontrolleur, []).append(t)
+    waende = kampf.get("_waende")
+    if waende is None:
+        waende = list(karte.get("waende") or [])
+    erkundet = await karten_repo.erkundet_holen(cid, kid)
+    geaendert = False
+    sicht: dict[str, list[str]] = {}
+    for pid, augen in augen_je.items():
+        jetzt = sicht_felder(augen, felder, waende)
+        alt = set(erkundet.get(pid) or [])
+        neu = alt | jetzt
+        if neu != alt:
+            erkundet[pid] = sorted(neu)
+            geaendert = True
+        sicht[pid] = sorted(jetzt)
+    if geaendert:
+        await karten_repo.erkundet_setzen(cid, kid, erkundet)
+    return sicht, erkundet
+
+
+def _nebel_fuer(
+    person_id: str | None,
+    sicht: dict[str, list[str]],
+    erkundet: dict[str, list[str]],
+) -> dict[str, list[str]]:
+    return {"sicht": list(sicht.get(person_id or "") or []), "erkundet": list(erkundet.get(person_id or "") or [])}
+
+
 async def _live_sicht_ids(campaign_id: str | None) -> set[str]:
     """Wer gerade Matrix-Hot-Live-Sicht hat: einmal erfolgreich gepingt,
 
@@ -418,6 +481,10 @@ async def _fuer_spieler_kampf(kampf: dict, person_id: str | None, *, karte: bool
         live_ids = await _live_sicht_ids(kampf.get("_campaignId"))
         fog_an = await _fog_an(kampf)
         kampf["teilnehmer"] = _karte_fuer(kampf, speicher, "PLAYER", person_id, frozenset(live_ids), fog_an)
+        if fog_an and kampf.get("battlemapId") and person_id not in live_ids:
+            nebel = await _nebel(kampf)
+            if nebel is not None:
+                kampf["nebel"] = _nebel_fuer(person_id, *nebel)
     else:
         kampf["teilnehmer"] = fuer_spieler(
             kampf.get("teilnehmer") or [],
@@ -438,6 +505,9 @@ async def _tokens_senden(kampf: dict | None) -> None:
     speicher = await _speicher_frisch(kampf)
     live_ids = frozenset(await _live_sicht_ids(kampf.get("_campaignId")))
     fog_an = await _fog_an(kampf)
+    # Kartennebel: auch ohne offene Spieler-Verbindung rechnen, damit ein
+    # Zug das Erkundete fortschreibt, egal wer die Karte gerade ansieht.
+    nebel = await _nebel(kampf) if fog_an else None
 
     def bauen(verbindung):
         if verbindung.rolle == "GM":
@@ -446,6 +516,8 @@ async def _tokens_senden(kampf: dict | None) -> None:
             teilnehmer = _karte_fuer(kampf, speicher, verbindung.rolle, verbindung.person_id, live_ids, fog_an)
         stand = token_stand({**kampf, "teilnehmer": teilnehmer})
         stand["waende"] = waende
+        if verbindung.rolle != "GM" and nebel is not None and verbindung.person_id not in live_ids:
+            stand["nebel"] = _nebel_fuer(verbindung.person_id, *nebel)
         return {"typ": "tokens", "daten": stand}
 
     await karten_verteiler.rundrufen_je(kampf["battlemapId"], bauen)

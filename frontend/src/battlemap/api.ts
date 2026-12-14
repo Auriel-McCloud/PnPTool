@@ -42,6 +42,9 @@ export const battlemapApi = {
     api.patch<Battlemap>(`${basis(campaignId)}/${id}`, body),
   pfadeSpeichern: (campaignId: string, id: string, pfade: Pfad[]) =>
     api.patch<Battlemap>(`${basis(campaignId)}/${id}/pfade`, { pfade }),
+  /** SL: alle Spieler vergessen, was sie auf dieser Karte erkundet haben. */
+  erkundetZuruecksetzen: (campaignId: string, id: string) =>
+    api.delete<void>(`${basis(campaignId)}/${id}/erkundet`),
   geloeschtSetzen: (campaignId: string, id: string, geloescht: boolean) =>
     api.put<Battlemap>(`${basis(campaignId)}/${id}/geloescht`, { geloescht }),
   async bildHochladen(campaignId: string, id: string, datei: File): Promise<Battlemap> {
@@ -95,6 +98,8 @@ export type BattlemapLive =
         }[];
         fog?: boolean;
         waende?: { ax: number; ay: number; bx: number; by: number }[];
+        /** Kartennebel (14.12.2026), nur für Spieler bei Fog of War. */
+        nebel?: { sicht: string[]; erkundet: string[] };
       };
     };
 

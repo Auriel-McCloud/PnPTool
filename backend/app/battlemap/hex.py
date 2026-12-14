@@ -95,3 +95,42 @@ def spawn_platz(
             gesehen.add(n)
             warteschlange.append(n)
     return None
+
+
+def _cube_runden(x: float, y: float, z: float) -> tuple[int, int]:
+    rx, ry, rz = round(x), round(y), round(z)
+    dx, dy, dz = abs(rx - x), abs(ry - y), abs(rz - z)
+    if dx > dy and dx > dz:
+        rx = -ry - rz
+    elif dy > dz:
+        ry = -rx - rz
+    return int(rx), int(rz)
+
+
+def pixel_nach_hex(x: float, y: float, size: float, ox: float, oy: float) -> tuple[int, int]:
+    """Wie ``pixelNachHex`` im Frontend (pointy-top, axiale Koordinaten)."""
+    px = (x - ox) / size
+    py = (y - oy) / size
+    q = (3 ** 0.5 / 3) * px - (1 / 3) * py
+    r = (2 / 3) * py
+    return _cube_runden(q, -q - r, r)
+
+
+def felder_im_rechteck(breite: float, hoehe: float, size: float, ox: float, oy: float) -> list[tuple[int, int]]:
+    """Alle Hex, die das Kartenbild (Pixel ox/oy bis ox+breite/oy+hoehe) berühren.
+
+    Spiegel von ``hexRasterRechteck`` im Frontend, mit einem Feld Rand, damit
+    angeschnittene Randfelder dabei sind.
+    """
+    if breite <= 0 or hoehe <= 0 or size <= 0:
+        return []
+    oben = pixel_nach_hex(ox + breite / 2, oy, size, ox, oy)[1] - 1
+    unten = pixel_nach_hex(ox + breite / 2, oy + hoehe, size, ox, oy)[1] + 1
+    liste: list[tuple[int, int]] = []
+    for r in range(oben, unten + 1):
+        y = size * 1.5 * r + oy
+        links = pixel_nach_hex(ox, y, size, ox, oy)[0] - 1
+        rechts = pixel_nach_hex(ox + breite, y, size, ox, oy)[0] + 1
+        for q in range(links, rechts + 1):
+            liste.append((q, r))
+    return liste

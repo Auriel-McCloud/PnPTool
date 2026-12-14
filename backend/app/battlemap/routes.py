@@ -121,6 +121,23 @@ async def geloescht_setzen(campaign_id: str, karte_id: str, body: GeloeschtUpdat
     return karte
 
 
+@router.delete("/{karte_id}/erkundet", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_campaign_gm)])
+async def erkundet_zuruecksetzen(campaign_id: str, karte_id: str):
+    """Kartennebel (14.12.2026): alle Spieler vergessen, was sie auf dieser
+    Karte erkundet haben. Was gerade im Blick ist, kommt beim Rundruf sofort
+    wieder dazu."""
+    karte = await repository.holen(campaign_id, karte_id)
+    if karte is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Karte nicht gefunden")
+    await repository.erkundet_setzen(campaign_id, karte_id, {})
+    from app.kampf import repository as kampf_repo
+    from app.kampf.routes import _tokens_senden
+
+    kampf = await kampf_repo.hole(campaign_id)
+    if kampf and kampf.get("battlemapId") == karte_id:
+        await _tokens_senden(kampf)
+
+
 @router.post("/{karte_id}/bild", response_model=BattlemapResponse, dependencies=[Depends(require_campaign_gm)])
 async def bild_hochladen(campaign_id: str, karte_id: str, file: UploadFile = File(...)):
     if file.content_type not in ALLOWED_IMAGE_TYPES:
