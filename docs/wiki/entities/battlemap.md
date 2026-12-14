@@ -1,7 +1,7 @@
 ---
 title: Battlemap
 created: 2026-11-06
-updated: 2026-11-09
+updated: 2026-12-14
 type: entität
 tags: [kampf, frontend, backend, websocket, ui, datenmodell, geplant]
 sources: [../../../CLAUDE.md, ../../../backend/app/zeichnungen/repository.py, ../../../backend/app/kampf/repository.py, ../../api/kampf.md, ../concepts/kampf-und-initiative.md]
@@ -382,6 +382,28 @@ Die Fassung vom 06.11. („bleibt, bis man wieder hinsieht“; eine Wand löscht
 Regel jetzt: letzte echte Sichtung bleibt die laufende Kampfrunde und zwei weitere, also drei. Ab der vierten Runde weg. Hinsehen setzt die Frist neu. Stempel `gesehenRunde` nur intern am Schnappschuss, nicht in der API. Versteckt löscht sofort. Matrix-Ping unverändert: kein Rundenablauf, hält bis zum nächsten Ping oder Hinsehen.
 
 **Verifiziert:** `tests/test_battlemap_sicht.py`. **Kein Klicktest.**
+
+## Offen 14.12.2026 — Kartennebel: unerkundet dunkel, erkundet gedimmt, Sicht hell
+
+Mark: „fog of war zu fog machen“. Bisher filtert Fog of War nur die Tokens, das Kartenbild liegt für alle offen. Neu, nur wenn `fogOfWar` an ist, für Spieler:
+
+- **Unerkundet:** ziemlich dunkel.
+- **Schon gesehen:** gedimmt, aber man erkennt, was da ist.
+- **Gerade im Blick:** das Bild hell und klar.
+- **Wände mit Saum:** Wände stellen oft Objekte dar (Auto, Tisch). Endet die Sicht genau an der Linie, sieht man das Objekt mit Pech nie. Darum reicht die Sicht ein Stück über eine Wand hinaus.
+
+Skizze Neko (noch nicht gebaut):
+
+- Einheit ist das Hex-Feld, dieselbe Logik wie die Token-Sicht: vorderer Halbkreis bzw. Rundumsicht, keine Reichweitengrenze, Wände blockieren.
+- Saum: eine Wand blockiert ein Feld nicht, wenn sie das Feld selbst berührt (Abstand Wand–Feldmitte ≤ 1 Hex-Radius). Weil Wände an Hex-Ecken einrasten, wird damit die erste Feldreihe direkt hinter der Wand mit aufgedeckt. Breite als benannte Konstante.
+- Erkundet = Vereinigung aller Felder, die je im Blick waren. Rein Kartenbild; ob ein Token sichtbar ist, entscheidet weiter die bestehende Token-Sicht.
+- SL sieht die Karte immer klar.
+
+Offene Achsen:
+
+- **Wer teilt das Erkundete:** jeder Charakter für sich (wie die Token-Sicht, „Party teilt die Augen nicht“) / die ganze Party gemeinsam.
+- **Wie lange bleibt es erkundet:** die Karte merkt es sich über Kämpfe hinweg (bis die SL zurücksetzt) / nur für den laufenden Kampf.
+- **Annahme bei „leg los“:** Saum eine Feldreihe, Dunkelstufen als Konstanten zum Nachjustieren nach dem Praxistest.
 
 ## Siehe auch
 

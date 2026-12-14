@@ -2269,3 +2269,7 @@ Materialfarben statt Leuchtlinien, 11 Dinge inkl. Kassettenrekorder, Ampel, Hand
 ## [2026-12-10] update | Laden vor Ort nur mit der Party am Ort
 
 Spieler kaufen in einem Laden vor Ort nur noch, wenn ihre Party dort steht (oder an einer mit dem Laden verbundenen Szene). Idee Online-Lieferung an Versteck/Ort mit offenen Achsen notiert. Siehe [[concepts/waehrung-und-preise]].
+
+## [2026-12-14] idee | Kartennebel auf der Battlemap
+
+Fog of War soll auch das Kartenbild abdunkeln: unerkundet dunkel, gesehen gedimmt, aktuelle Sicht hell, Wände mit Saum. Skizze plus offene Achsen (wer teilt, wie lange) in [[entities/battlemap]].
